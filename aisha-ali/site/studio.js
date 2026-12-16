@@ -15,7 +15,7 @@ async function jpeg(file,limit){
   return blob
  } finally{URL.revokeObjectURL(url)}
 }
-export async function initStudio(products){
+export async function initStudio(products,currentSofa){
  const api=await fetch('/api/status',{cache:'no-store'}).then(r=>r.json()).catch(()=>null)
  if(!api?.search&&!api?.edit)return
  const panel=document.createElement('dialog')
@@ -30,15 +30,15 @@ export async function initStudio(products){
   src=blob=active=null
   panel.replaceChildren()
  }
- panel.onclose=clear
+ panel.onclose=()=>{if(!panel.open)clear()}
  function open(item){
   clear()
   active=item
-  const notice=item?'Фото комнаты и выбранного дивана будут отправлены в Cloudflare FLUX.2. Используйте постановочный снимок без людей и личных вещей.':api.search==='vision'?'Локальный поиск на Mac · Apple Vision. Выберите фото, где хорошо виден один диван.':'Поиск через Cloudflare Workers AI. Выберите фото, где хорошо виден один диван.'
+  const notice=item?'Выберите фото комнаты со свободным местом для дивана. Перед примеркой уберите из кадра людей и личные данные. Фото обработает Cloudflare FLUX.2.':api.search==='vision'?'Локальный поиск на Mac · Apple Vision. Выберите фото, где хорошо виден один диван.':'Поиск через Cloudflare Workers AI. Выберите фото, где хорошо виден один диван.'
   panel.innerHTML=`<div class="bar"><h2>${item?'Примерить в комнате':'Найти по фото'}</h2><button aria-label="Закрыть">×</button></div>
   <div class="work"><p>${notice}</p>
   ${item?'<div class="chosen"><img alt=""><select aria-label="Заменить модель">'+sofas.map(p=>'<option value="'+p.id+'">'+p.label+'</option>').join('')+'</select></div>':''}
-  <label class="upload">Выбрать фото<input type="file" accept="image/*"></label>
+  <label class="upload">${item?'Выбрать фото комнаты':'Выбрать фото дивана'}<input type="file" accept="image/*"></label>
   <div class="compare"><figure hidden><img alt="Выбранная фотография"><figcaption>${item?'До':'Ваше фото'}</figcaption></figure>
   <figure hidden><img alt="Визуализация"><figcaption>После</figcaption></figure></div>
   <button class="cta" hidden>${item?'Примерить':'Найти похожие'}</button>
@@ -76,7 +76,9 @@ export async function initStudio(products){
     const image=await jpeg(f,item?496:960)
     if(version!==token)return
     blob=image;src=URL.createObjectURL(blob)
-    before.firstChild.src=src;before.hidden=false;run.hidden=false
+    before.firstChild.src=src;await before.firstChild.decode()
+    if(token!==version)return
+    before.hidden=false;run.hidden=false;run.scrollIntoView({block:'nearest'})
    }catch{if(version===token)status.textContent='Не удалось прочитать фото. Выберите JPEG или PNG до 25 МБ.'}
   }
   run.onclick=async()=>{
@@ -104,26 +106,54 @@ export async function initStudio(products){
      }
     }
     run.hidden=true
+    if(!item)status.scrollIntoView({block:'nearest'})
    }catch(e){if(token===version)status.textContent=e.message==='429'?'Слишком много запросов. Подождите минуту.':'Сервис временно недоступен. Попробуйте ещё раз.'}
    finally{if(token===version)run.disabled=false}
   }
-  panel.showModal()
+  if(!panel.open)panel.showModal()
+  panel.scrollTop=0
+  find('input').focus({preventScroll:true})
  }
  if(api.search){
   const btn=document.createElement('button')
   btn.className='photoSearch';btn.textContent='Найти по фото';btn.onclick=()=>open(null)
   document.querySelector('#filters').after(btn)
  }
- if(api.edit){
-  function mount(){
-   const p=sofas.find(p=>p.url===location.hash)
-   const spec=document.querySelector('#detail .spec')
-   if(!p||!spec||spec.querySelector('.try'))return
-   const btn=document.createElement('button')
-   btn.className='try';btn.textContent='Примерить в комнате';btn.onclick=()=>open(p)
-   spec.querySelector('dl').after(btn)
+
+ function chooseRoom(item){
+  if(item)return open(item)
+  clear()
+  panel.innerHTML=`<div class="bar"><h2>Выберите диван</h2><button aria-label="Закрыть">×</button></div>
+  <div class="work"><p>Затем загрузите фото комнаты, чтобы увидеть в ней выбранную модель.</p>
+  <div class="lineup"></div></div>`
+  find('.bar button').onclick=()=>panel.close()
+  for(const p of sofas){
+   const b=document.createElement('button')
+   b.innerHTML='<img alt="" src="'+p.cover+'"><span>'+p.series+'</span><small>'+p.price+'</small>'
+   b.onclick=()=>open(p)
+   find('.lineup').append(b)
   }
-  new MutationObserver(mount).observe(document.querySelector('#detail'),{childList:true})
-  mount()
+  panel.showModal()
+ }
+ if(api.edit)document.querySelector('#detail').addEventListener('click',e=>{
+  const a=e.target.closest('[data-sofa]')
+  if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+  e.preventDefault()
+  chooseRoom(sofas.find(p=>p.id===a.dataset.sofa))
+ })
+ const params=new URLSearchParams(location.search)
+ for(const link of document.querySelectorAll('[data-tool]')){
+  const room=link.dataset.tool==='room'
+  if(room?!api.edit:!api.search)continue
+  link.onclick=e=>{
+   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+   e.preventDefault()
+   room?chooseRoom(currentSofa()):open(null)
+  }
+  if(params.get('tool')===link.dataset.tool){
+   room?chooseRoom(sofas.find(p=>p.id===params.get('id'))):open(null)
+   params.delete('tool');params.delete('id')
+   history.replaceState(history.state,'',location.pathname+(params.size?'?'+params:'')+location.hash)
+  }
  }
 }

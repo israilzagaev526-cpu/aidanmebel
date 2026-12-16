@@ -7,7 +7,7 @@ const read=k=>{try{return localStorage.getItem(k)}catch{}}
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 document.body.classList.toggle('light',light)
 $('.views a:'+ (light?'last':'first')+'-child').setAttribute('aria-current','page')
-if(light){$("nav a").href="#quick";$("nav a").textContent="Кресла и комплекты"}
+if(light)$("nav a").textContent="Коллекции"
 const themes={cocoa:'Шоколадная',olive:'Оливковая',milk:'Бело-бежевая'}
 for(const box of $$('.palette'))box.innerHTML=Object.entries(themes).map(([id,t])=>`<button data-t="${id}" title="${t}" aria-label="${t}"></button>`).join('')
 function theme(t){
@@ -24,24 +24,23 @@ for(const p of products){
  p.label=['','Диван','Кресло','Комплект'][p.type]+' «'+p.series+'»'
 }
 const photo=p=>`<img src="${p.cover}" alt="${p.label}">`
-const tile=(id,i)=>`<a href="#catalog" data-filter="${i}">${photo(get(id))}<span>${cats[i]} <i>↗</i></span></a>`
-$('.tiles').innerHTML=[141136,139970,139985].map((v,i)=>tile(v,i+1)).join('')
-$('#quick').innerHTML=tile(139970,2)+tile(139985,3)
-$('#solo').innerHTML=photo(get(139981))
-const sofa=get(139981)
-$('.model').href=$('#solo').href=sofa.url
-$('.model').textContent=sofa.label+' ↗'
-$('.offer small').textContent='Три места · '+sofa.price
+const topics=['Диваны','Кресла','Комплекты','Диваны','Диваны','Кресла']
+$('.tiles').innerHTML=topics.map((name,i)=>
+ `<a href="#catalog" data-filter="${cats.indexOf(name)}" style="--x:${i%3*50}%;--y:${i<3?0:100}%"><span>${name} ↗</span></a>`).join('')
 if(light)$('#rooms').innerHTML=products.filter(p=>p.type===3).map(p=>
- `<a href="${p.url}">${photo(p)}<span>${p.series} ↗<small>${p.price}</small></span></a>`).join('')
+ `<a href="${p.url}"><div>${photo(p)}</div><span>${p.series} <i>⟶</i></span></a>`).join('')
 let slide=0
+const slides=[null,get(139986),get(139970)]
 function show(n){
- slide=(n+3)%3
- const p=get([139986,139970,139985][slide])
- $('#scene').innerHTML=photo(p)
+ slide=(n+slides.length)%slides.length
+ const p=slides[slide]
+ $('#hero').classList.toggle('collection',!!p)
+ $('.intro').hidden=!!p
+ $('#scene img:nth-child(3)')?.remove()
+ if(p)$('#scene').insertAdjacentHTML('beforeend',photo(p))
  $('#pos').textContent='0'+(slide+1)
- $('#caption').href=p.url
- $('#caption').textContent='Коллекция «'+p.series+'»  ↗'
+ $('#caption').href=p?p.url:'#categories'
+ $('#caption').textContent=p?'Коллекция «'+p.series+'»  ↗':light?'Коллекции  ↓':'Категории  ↓'
 }
 show(0)
 $$('.slide button').forEach((b,i)=>b.onclick=()=>show(slide+(i?1:-1)))
@@ -62,7 +61,7 @@ function render(){
 }
 render()
 series.onchange=$('#catalog select').onchange=render
-$('#all').dataset.filter=0
+$('nav a[href="#catalog"]').dataset.filter=0
 $('#saved').onclick=()=>{filter=4;render();location.hash='catalog';$('#catalog').scrollIntoView()}
 $('#menu').onclick=()=>$('nav').classList.toggle('open')
 document.addEventListener('click',e=>{
@@ -94,6 +93,18 @@ function route(){
  <div class="spec"><small>Арт. ${p.id}</small><h2>${p.label}</h2><strong>${p.price}</strong>
  <p>${p.desc}</p><dl><dt>Цвет и отделка</dt><dd>${p.color}</dd>${p.type===1?'<dt>Количество мест</dt><dd>3</dd>':''}</dl>
  <a class="cta" target="_blank" rel="noopener noreferrer" href="https://wa.me/375259291919?text=${encodeURIComponent(msg)}">Уточнить наличие ↗</a><small>Откроется WhatsApp каталога Aidan</small></div>`
+
+ const sofa=products.find(q=>q.type===1&&q.series===p.series)
+ if(sofa&&p.type!==2){
+  const action=document.createElement('a')
+  const url=new URL(toolBar.querySelector('[data-tool=room]').href)
+  url.searchParams.set('id',sofa.id)
+  action.href=url.href
+  action.dataset.sofa=sofa.id
+  action.className='try'
+  action.textContent=p.type===1?'Примерить в комнате':'Примерить диван из комплекта'
+  $('.spec strong').after(action)
+ }
  for(const item of [p,...related]){
   const btn=document.createElement('button')
   btn.innerHTML=photo(item)
@@ -107,5 +118,27 @@ function route(){
  modal.showModal();modal.scrollTop=0
 }
 window.onhashchange=route
+const toolBar=document.createElement('div')
+toolBar.className='studio-tools'
+toolBar.innerHTML=`<a data-tool="search"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>Найти по фото</a>
+<a data-tool="room"><svg viewBox="0 0 24 24"><path d="M4 11V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v4M5 19v2m14-2v2M6 15v-2a2.5 2.5 0 0 0-5 0v3a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3v-3a2.5 2.5 0 0 0-5 0v2Z"/></svg>Примерить в комнате</a>`
+const currentSofa=()=>products.find(p=>p.type===1&&p.series===slides[slide]?.series)
+function updateLinks(){
+ for(const a of toolBar.children){
+  const url=new URL('https://aisha-ali-catalog.grozny.workers.dev/')
+  url.searchParams.set('view',light?'light':'dark')
+  url.searchParams.set('tool',a.dataset.tool)
+  if(a.dataset.tool==='room'&&currentSofa())url.searchParams.set('id',currentSofa().id)
+  a.href=url.href
+ }
+}
+updateLinks()
+new MutationObserver(updateLinks).observe($('#caption'),{attributes:true,attributeFilter:['href']})
+function placeTools(){
+ if(matchMedia('(min-width:951px)').matches)$('nav').append(toolBar)
+ else $('#hero').after(toolBar)
+}
+placeTools()
 route()
-if(location.protocol!=='file:')initStudio(products)
+matchMedia('(min-width:951px)').addEventListener('change',placeTools)
+if(location.protocol!=='file:')initStudio(products,currentSofa)

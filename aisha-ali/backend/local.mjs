@@ -21,7 +21,7 @@ async function localSearch(bytes){
 const ASSETS={async fetch(req){
  let path=new URL(req.url).pathname
  if(path==='/')path='/index.html'
- if(!/^\/(catalog_img\/\d+\.jpg|[a-z]+\.(html|css|js))$/.test(path))return new Response('',{status:404})
+ if(!/^\/(catalog_img\/\d+\.jpg|room[01]\.jpg|interiors\.jpg|[a-z]+\.(html|css|js))$/.test(path))return new Response('',{status:404})
  try{return new Response(await readFile('site'+path),{headers:{'Content-Type':types[extname(path)]}})}catch{return new Response('',{status:404})}
 }}
 createServer(async(req,res)=>{

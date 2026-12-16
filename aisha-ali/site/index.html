@@ -17,22 +17,25 @@
 </header>
 <main>
 <section id="hero">
-<div id="scene"></div>
-<div class="intro"><h1>Мебель для<br><em>вашего дома</em></h1>
-<a href="#catalog" class="cta">Смотреть каталог <span>⟶</span></a></div>
+<div id="scene"><img src="room0.jpg" alt=""><img src="room1.jpg" alt=""></div>
+<div class="intro">
+<h1><span>Мягкая мебель<br>для дома</span><span>Айша <i>&amp;</i> Али</span></h1>
+<p>Коллекции мягкой мебели</p>
+<a href="#catalog" data-filter="0" class="cta">Смотреть каталог <span>⟶</span></a>
+</div>
 <div class="slide"><button aria-label="Предыдущая коллекция">←</button><button aria-label="Следующая коллекция">→</button><span id="pos"></span><b></b>03</div>
 <a id="caption"></a>
 </section>
-<section id="showcase"><h1>Айша<span>&</span><strong>Али</strong></h1>
-<div class="display"><div class="offer"><a class="model"></a><small></small><a href="#catalog" class="cta">Смотреть каталог <span>⟶</span></a></div><a id="solo"></a><div id="quick"></div></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="paper" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -12 12 0"/></filter></svg>
-<div id="rooms"></div></section>
-<section id="categories" class="wrap"><div class="heading"><h2>Категории</h2><a href="#catalog" id="all">Весь каталог ↗</a></div><div class="tiles"></div></section>
+<section id="categories" class="wrap" aria-label="Мебель в интерьере">
+<div class="story"><h2>Мягкая мебель<br>для вашей гостиной</h2><p>Соберите гостиную вокруг любимого дивана. К каждой из пяти коллекций можно подобрать кресло в той же отделке или выбрать готовый комплект из дивана и кресел.</p></div>
+<div class="tiles"></div>
+<div id="rooms"></div>
+</section>
 <section id="catalog" class="wrap"><div class="heading"><h2>Каталог</h2><select aria-label="Сортировка"><option value="0">По умолчанию</option><option value="1">Сначала дешевле</option><option value="-1">Сначала дороже</option></select></div>
 <div id="filters"></div><div id="grid"></div></section>
 <section id="collection" class="wrap"><div class="heading"><h2>Из коллекции</h2><select aria-label="Коллекция" id="series"></select></div><div id="featured"></div></section>
 </main>
-<footer><a href="#top">Айша & Али ↑</a><span>Фото и цены из каталога Aidan</span></footer>
+<footer><a href="#top">Айша & Али ↑</a><span>Фото товаров и цены из каталога Aidan</span></footer>
 <dialog><div class="bar"><div class="palette" role="group" aria-label="Цвет сайта"></div><button aria-label="Закрыть" id="close">×</button></div><div id="detail"></div></dialog>
 <script type="module" src="app.js"></script>
 </body></html>
