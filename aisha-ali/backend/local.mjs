@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
 import worker,{sofas} from './worker.mjs'
 const paths=sofas.map(p=>'site/'+p.cover)
-const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.jpg':'image/jpeg'}
+const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.jpg':'image/jpeg','.png':'image/png','.jpeg':'image/jpeg'}
 let busy=false
 async function localSearch(bytes){
  if(busy)throw Error()
@@ -21,7 +21,7 @@ async function localSearch(bytes){
 const ASSETS={async fetch(req){
  let path=new URL(req.url).pathname
  if(path==='/')path='/index.html'
- if(!/^\/(catalog_img\/\d+\.jpg|room[01]\.jpg|interiors\.jpg|[a-z]+\.(html|css|js))$/.test(path))return new Response('',{status:404})
+ if(!/^\/((catalog_img|refs)\/\d+\.(jpe?g|png)|room[01]\.jpg|interiors\.jpg|[a-z]+\.(html|css|js))$/.test(path))return new Response('',{status:404})
  try{return new Response(await readFile('site'+path),{headers:{'Content-Type':types[extname(path)]}})}catch{return new Response('',{status:404})}
 }}
 createServer(async(req,res)=>{

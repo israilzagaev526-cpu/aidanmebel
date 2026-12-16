@@ -1,3 +1,4 @@
+import {categoryOptions} from './categories.js?v=27'
 async function jpeg(file,limit){
  const url=URL.createObjectURL(file)
  try{
@@ -15,7 +16,7 @@ async function jpeg(file,limit){
   return blob
  } finally{URL.revokeObjectURL(url)}
 }
-export async function initStudio(products,currentSofa){
+export async function initStudio(products,currentItem){
  const api=await fetch('/api/status',{cache:'no-store'}).then(r=>r.json()).catch(()=>null)
  if(!api?.search&&!api?.edit)return
  const panel=document.createElement('dialog')
@@ -34,10 +35,10 @@ export async function initStudio(products,currentSofa){
  function open(item){
   clear()
   active=item
-  const notice=item?'Выберите фото комнаты со свободным местом для дивана. Перед примеркой уберите из кадра людей и личные данные. Фото обработает Cloudflare FLUX.2.':api.search==='vision'?'Локальный поиск на Mac · Apple Vision. Выберите фото, где хорошо виден один диван.':'Поиск через Cloudflare Workers AI. Выберите фото, где хорошо виден один диван.'
+  const notice=item?'Выберите фото комнаты с хорошим освещением. Перед примеркой уберите из кадра людей и личные данные. Фото обработает Cloudflare FLUX.2.':api.search==='vision'?'Локальный поиск на Mac · Apple Vision. Выберите фото, где хорошо виден один диван.':'Поиск через Cloudflare Workers AI. Выберите фото, где хорошо виден один диван.'
   panel.innerHTML=`<div class="bar"><h2>${item?'Примерить в комнате':'Найти по фото'}</h2><button aria-label="Закрыть">×</button></div>
   <div class="work"><p>${notice}</p>
-  ${item?'<div class="chosen"><img alt=""><select aria-label="Заменить модель">'+sofas.map(p=>'<option value="'+p.id+'">'+p.label+'</option>').join('')+'</select></div>':''}
+  ${item?'<div class="chosen"><img alt=""><div><strong></strong><button class="change">Заменить мебель</button></div></div>':''}
   <label class="upload">${item?'Выбрать фото комнаты':'Выбрать фото дивана'}<input type="file" accept="image/*"></label>
   <div class="compare"><figure hidden><img alt="Выбранная фотография"><figcaption>${item?'До':'Ваше фото'}</figcaption></figure>
   <figure hidden><img alt="Визуализация"><figcaption>После</figcaption></figure></div>
@@ -45,7 +46,7 @@ export async function initStudio(products,currentSofa){
   <p role="status"></p><div class="matches"></div>
   ${item?'<small>Визуализация, а не проверка размеров. Форма и оттенок могут отличаться.</small>':''}</div>`
   const file=find('input'),run=find('.cta'),status=find('[role=status]'),results=find('.matches')
-  const before=find('figure'),after=find('figure:last-child'),select=find('select')
+  const before=find('figure'),after=find('figure:last-child')
   find('.bar button').onclick=()=>panel.close()
   for(const fig of [before,after]){
    const zoom=()=>{
@@ -58,13 +59,15 @@ export async function initStudio(products,currentSofa){
    results.replaceChildren();status.textContent='';run.disabled=false;run.hidden=!blob
   }
   if(item){
-   select.value=item.id
-   select.onchange=()=>{
-    if(!blob){active=sofas.find(p=>p.id===select.value);find(".chosen img").src=active.cover;return}
-    reset();active=sofas.find(p=>p.id===select.value)
+   const change=p=>{
+    if(blob)reset()
+    active=p
     find('.chosen img').src=active.cover
+    find('.chosen strong').textContent=active.label+' · № '+active.id
+    panel.scrollTop=0
    }
-   select.onchange()
+   change(item)
+   find('.change').onclick=()=>chooseRoom(active,change)
   }
   file.onchange=async()=>{
    const f=file.files[0];if(!f)return
@@ -120,26 +123,53 @@ export async function initStudio(products,currentSofa){
   document.querySelector('#filters').after(btn)
  }
 
- function chooseRoom(item){
-  if(item)return open(item)
-  clear()
-  panel.innerHTML=`<div class="bar"><h2>Выберите диван</h2><button aria-label="Закрыть">×</button></div>
-  <div class="work"><p>Затем загрузите фото комнаты, чтобы увидеть в ней выбранную модель.</p>
-  <div class="lineup"></div></div>`
-  find('.bar button').onclick=()=>panel.close()
-  for(const p of sofas){
-   const b=document.createElement('button')
-   b.innerHTML='<img alt="" src="'+p.cover+'"><span>'+p.series+'</span><small>'+p.price+'</small>'
-   b.onclick=()=>open(p)
-   find('.lineup').append(b)
+ function chooseRoom(item,replace,initial=0){
+  if(item&&!replace)return open(item)
+  const picker=document.createElement('dialog')
+  picker.className='studio picker'
+  picker.innerHTML=`<div class="bar"><h2>Выберите мебель</h2><button aria-label="Закрыть">×</button></div>
+  <div class="work">
+   <div class="picktabs"><button value="4">Кровати</button><button value="5">Спальные гарнитуры</button><button value="1">Диваны</button></div>
+   <div class="pickfilter"><select aria-label="Категория мебели">${categoryOptions(item?.type||initial)}</select>
+   <input type="search" placeholder="Название или артикул" aria-label="Название или артикул"></div>
+   <p role="status"></p><div class="lineup"></div><button class="next" hidden>Показать ещё</button>
+  </div>`
+  document.body.append(picker)
+  const pick=s=>picker.querySelector(s)
+  const group=pick('select'),query=pick('input'),grid=pick('.lineup'),next=pick('.next')
+  let limit=12
+  const clean=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[«»"]/g,'').trim()
+  function renderPicker(more=false){
+   if(more!==true)limit=12
+   const terms=clean(query.value).split(/\s+/)
+   const matches=products.filter(p=>(!+group.value||p.type===+group.value)&&terms.every(t=>clean(p.label+' '+p.id+' '+p.color).includes(t)))
+   picker.querySelectorAll('.picktabs button').forEach(b=>b.setAttribute('aria-pressed',b.value===group.value))
+   pick('[role=status]').textContent=matches.length?'Найдено моделей: '+matches.length:'Модели не найдены. Измените запрос или категорию.'
+   if(more!==true){grid.replaceChildren();picker.scrollTop=0}
+   for(const p of matches.slice(grid.childElementCount,limit)){
+    const b=document.createElement('button')
+    b.dataset.id=p.id
+    b.title=p.label
+    b.innerHTML='<img loading="lazy" alt="" src="refs/'+p.id+'.jpg"><span>'+p.label+'</span><small>'+p.price+' · № '+p.id+'</small>'
+    b.onclick=()=>{picker.close();if(replace)replace(p);else open(p)}
+    grid.append(b)
+   }
+   next.hidden=matches.length<=limit
   }
-  panel.showModal()
+  next.onclick=()=>{limit+=12;renderPicker(true)}
+  query.oninput=renderPicker
+  group.onchange=()=>{query.value='';renderPicker()}
+  picker.querySelectorAll('.picktabs button').forEach(b=>b.onclick=()=>{group.value=b.value;group.onchange()})
+  pick('.bar button').onclick=()=>picker.close()
+  picker.onclose=()=>picker.remove()
+  renderPicker()
+  picker.showModal()
  }
  if(api.edit)document.querySelector('#detail').addEventListener('click',e=>{
-  const a=e.target.closest('[data-sofa]')
+  const a=e.target.closest('[data-product]')
   if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
   e.preventDefault()
-  chooseRoom(sofas.find(p=>p.id===a.dataset.sofa))
+  chooseRoom(products.find(p=>p.id===a.dataset.product))
  })
  const params=new URLSearchParams(location.search)
  for(const link of document.querySelectorAll('[data-tool]')){
@@ -148,11 +178,11 @@ export async function initStudio(products,currentSofa){
   link.onclick=e=>{
    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
    e.preventDefault()
-   room?chooseRoom(currentSofa()):open(null)
+   room?chooseRoom(currentItem()):open(null)
   }
   if(params.get('tool')===link.dataset.tool){
-   room?chooseRoom(sofas.find(p=>p.id===params.get('id'))):open(null)
-   params.delete('tool');params.delete('id')
+   room?chooseRoom(products.find(p=>p.id===params.get('id')),null,Number(params.get('category'))):open(null)
+   params.delete('category');params.delete('tool');params.delete('id')
    history.replaceState(history.state,'',location.pathname+(params.size?'?'+params:'')+location.hash)
   }
  }

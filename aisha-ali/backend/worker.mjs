@@ -1,4 +1,4 @@
-import refs from './refs.mjs'
+import {categories,categoryOf} from '../site/categories.js'
 import {products} from '../site/products.js'
 export const sofas=products.filter(p=>p.name.startsWith('Диван '))
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
@@ -33,10 +33,13 @@ async function search(input,req,env){
 }
 async function edit(bytes,p,url,env){
  const form=new FormData()
- const ref=Uint8Array.from(atob(refs[p.id]),ch=>ch.charCodeAt(0))
+ const asset=await env.ASSETS.fetch(new Request(new URL('/refs/'+p.id+'.jpg',url)))
+ if(!asset.ok||!asset.headers.get('content-type')?.startsWith('image/jpeg'))return error(502)
+ const ref=await asset.arrayBuffer()
+ const subject=categories[categoryOf(p)-1][2]
  form.set('input_image_0',new Blob([bytes],{type:'image/jpeg'}),'room.jpg')
- form.set('input_image_1',new Blob([ref],{type:'image/jpeg'}),'sofa.jpg')
- form.set('prompt','Place the exact three-seat sofa from image 1 on the floor in the open floor area of the room from image 0. Choose a realistic position that leaves doors, walkways and the TV clear, aligned with the perspective of the room. Entire sofa clearly visible. Reproduce its precise silhouette, armrests, cushion count, seams, legs, upholstery texture and original color. Preserve the architecture, walls, furniture behind it, lighting and camera of image 0. Realistic interior photograph with contact shadows. No collage, text or borders.')
+ form.set('input_image_1',new Blob([ref],{type:'image/jpeg'}),'product.jpg')
+ form.set('prompt','Edit the room in image 0. Place the exact '+subject+' from product reference image 1 into image 0. Use only the requested furniture from the reference, never copy its background. Match the design, proportions, original color, finish, detailing, fabric and wood. Preserve the room architecture, viewpoint and light in image 0. Leave doors and walkways clear. Show the selected furniture clearly at realistic scale with contact shadows. Photorealistic interior, no text, no collage.')
  const ratio=Math.max(.55,Math.min(1.9,Number(url.searchParams.get('ratio'))||1))
  form.set('width',String(32*Math.round(28*Math.min(1,ratio))))
  form.set('height',String(32*Math.round(28*Math.min(1,1/ratio))))
@@ -60,7 +63,7 @@ export default {async fetch(req,env){
  if(!Number.isInteger(size)||size<4||size>2400000)return error(413)
  const room=path==='/api/room'
  if(room?!flux:!clef&&!env.localSearch)return error(503)
- const p=sofas.find(p=>p.id===url.searchParams.get('id'))
+ const p=products.find(p=>p.id===url.searchParams.get('id'))
  if(room&&!p)return error(400)
  try{
  if(env.LIMIT&&!(await env.LIMIT.limit({key:req.headers.get('cf-connecting-ip')||'unknown'})).success)return error(429)

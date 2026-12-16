@@ -1,0 +1,6 @@
+{
+  "name":"aisha-ali-catalog",
+  "private":true,
+  "scripts":{"prepare:catalog":"node prepare.cjs","test":"node --test tests/worker.mjs","deploy":"node prepare.cjs && wrangler deploy"},
+  "devDependencies":{"sharp":"0.35.6","wrangler":"4.174.0"}
+}
