@@ -1,0 +1,12 @@
+{
+  "name": "aisha-ali-catalog",
+  "main": "backend/worker.mjs",
+  "compatibility_date": "2026-05-01",
+  "assets": {"directory": "./site", "binding": "ASSETS", "run_worker_first": ["/api/*"]},
+  "ai": {"binding":"AI"},
+  "vars":{"SEARCH_ENABLED":"yes","EDIT_ENABLED":"yes"},
+  "ratelimits": [
+    {"name":"LIMIT","namespace_id":"17123","simple":{"limit":6,"period":60}}
+  ],
+  "observability": {"enabled":false}
+}

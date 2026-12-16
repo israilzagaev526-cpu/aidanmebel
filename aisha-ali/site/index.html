@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Айша & Али — мягкая мебель</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<body id="top">
+<header>
+<a class="logo" href="#top"><svg viewBox="0 0 66 46" aria-hidden="true"><path d="M1 42 21 3l20 39H1m22 0L43 3l20 39H23M10 26h44" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Айша <i>&</i> Али</a>
+<nav><a href="#categories">Категории</a><a href="#catalog">Каталог</a><a href="#collection">Из коллекции</a></nav>
+<div class="tools">
+<div class="views" role="group" aria-label="Дизайн сайта">
+<a href="?view=dark" aria-label="Салон" title="Салон"><svg viewBox="0 0 20 16"><rect x="1" y="1" width="18" height="14" rx="2"/><path d="M1 10h18M7 10v5m6-5v5"/></svg><span>Салон</span></a>
+<a href="?view=light" aria-label="Галерея" title="Галерея"><svg viewBox="0 0 20 16"><rect x="1" y="1" width="18" height="14" rx="2"/><path d="M1 6h18M6 6v9m8-9v9"/></svg><span>Галерея</span></a>
+</div><div class="palette" role="group" aria-label="Цвет сайта"></div><button id="saved" aria-label="Избранное"></button><button id="menu" aria-label="Меню">☰</button></div>
+</header>
+<main>
+<section id="hero">
+<div id="scene"></div>
+<div class="intro"><h1>Мебель для<br><em>вашего дома</em></h1>
+<a href="#catalog" class="cta">Смотреть каталог <span>⟶</span></a></div>
+<div class="slide"><button aria-label="Предыдущая коллекция">←</button><button aria-label="Следующая коллекция">→</button><span id="pos"></span><b></b>03</div>
+<a id="caption"></a>
+</section>
+<section id="showcase"><h1>Айша<span>&</span><strong>Али</strong></h1>
+<div class="display"><div class="offer"><a class="model"></a><small></small><a href="#catalog" class="cta">Смотреть каталог <span>⟶</span></a></div><a id="solo"></a><div id="quick"></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="paper" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 -12 12 0"/></filter></svg>
+<div id="rooms"></div></section>
+<section id="categories" class="wrap"><div class="heading"><h2>Категории</h2><a href="#catalog" id="all">Весь каталог ↗</a></div><div class="tiles"></div></section>
+<section id="catalog" class="wrap"><div class="heading"><h2>Каталог</h2><select aria-label="Сортировка"><option value="0">По умолчанию</option><option value="1">Сначала дешевле</option><option value="-1">Сначала дороже</option></select></div>
+<div id="filters"></div><div id="grid"></div></section>
+<section id="collection" class="wrap"><div class="heading"><h2>Из коллекции</h2><select aria-label="Коллекция" id="series"></select></div><div id="featured"></div></section>
+</main>
+<footer><a href="#top">Айша & Али ↑</a><span>Фото и цены из каталога Aidan</span></footer>
+<dialog><div class="bar"><div class="palette" role="group" aria-label="Цвет сайта"></div><button aria-label="Закрыть" id="close">×</button></div><div id="detail"></div></dialog>
+<script type="module" src="app.js"></script>
+</body></html>
